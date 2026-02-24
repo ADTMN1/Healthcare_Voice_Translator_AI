@@ -1,0 +1,7 @@
+source_language,target_language,source_text,target_text,category
+en,am,"How are you feeling?","ስሜት አለህ?",greeting
+en,so,"What is your name?","Magacaa waa?",greeting
+en,am,"Where does it hurt?","በትኛው እንደሚያዝዎት?",medical
+en,so,"Take this medicine","Daawadaan qaad",medical
+am,en,"ህመም አለህ","Do you have pain?",medical
+so,en,"Waxaan dareenayaa xanuun","I feel pain",medical

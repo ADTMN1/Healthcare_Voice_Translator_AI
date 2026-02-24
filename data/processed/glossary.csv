@@ -1,0 +1,11 @@
+term,amharic,oromo,category
+blood pressure,የደም ግፊት,cadaadis dhiig,vital_signs
+diabetes,የስኳር ህመም,sonkor,condition
+fever,ኮረሳ,qandho,symptom
+headache,ራስ ማቅለል,madax xanuun,symptom
+medicine,መድሃኒት,daawo,treatment
+doctor,ሐኪም,dhakhtar,personnel
+nurse,ነሲስ,nurse,personnel
+hospital,ሆስፒታል,isbitaal,location
+emergency,የአስቸኳይ እርዳታ,caawimood degdeg ah,situation
+allergy,አለርጂ,allergic,reaction
