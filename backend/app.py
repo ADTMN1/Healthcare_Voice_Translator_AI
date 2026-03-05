@@ -3,30 +3,31 @@
 Healthcare Translator Main Application
 Entry point for the translation system
 """
+#!/usr/bin/env python3
+"""
+Healthcare Translator Main Application
+"""
 
-from flask import Flask
-from translation_engine import TranslationEngine
-from speech_recognition import SpeechRecognizer
-from speech_synthesis import SpeechSynthesizer
-from conversation_manager import ConversationManager
-from medical_glossary import MedicalGlossary
+from fastapi import FastAPI
+from fastapi import FastAPI
+from api import routes
+app = FastAPI(
+    title="Healthcare Translator API",
+    version="1.0.0"
+)
 
-app = Flask(__name__)
+app.include_router(routes.router)
 
-# Initialize components
-translation_engine = TranslationEngine()
-speech_recognizer = SpeechRecognizer()
-speech_synthesizer = SpeechSynthesizer()
-conversation_manager = ConversationManager()
-medical_glossary = MedicalGlossary()
+# from translation_engine import TranslationEngine
+# from speech_recognition import SpeechRecognizer
+# from speech_synthesis import SpeechSynthesizer
+# from conversation_manager import ConversationManager
+# from medical_glossary import MedicalGlossary
 
-@app.route('/')
-def home():
-    return "Healthcare Translator API"
-
-@app.route('/health')
-def health_check():
-    return {"status": "healthy"}
-
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+# app = FastAPI()
+# # Initialize components
+# translation_engine = TranslationEngine()
+# speech_recognizer = SpeechRecognizer()
+# speech_synthesizer = SpeechSynthesizer()
+# conversation_manager = ConversationManager()
+# medical_glossary = MedicalGlossary()
