@@ -19,3 +19,17 @@ env/
 # OS files
 .DS_Store
 Thumbs.db
+# AI models
+models/
+
+# audio files
+*.wav
+*.mp3
+
+# python
+venv/
+__pycache__/
+
+# temp files
+temp/
+models/
