@@ -1,60 +1,94 @@
-import 'package:http/http.dart' as http;
+// import 'package:path_provider/path_provider.dart';
+// import 'package:record/record.dart';
+
+// class AudioRecorderService {
+//   final AudioRecorder _recorder = AudioRecorder();
+
+//   Future<bool> checkPermission() async => await _recorder.hasPermission();
+
+//   Future<String?> start() async {
+//     try {
+//       if (await _recorder.hasPermission()) {
+//         final dir = await getTemporaryDirectory();
+//         // Unique filename to prevent cache issues
+//         final path =
+//             '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.wav';
+// print("🎙️ TERMINAL LOG: Starting recording at: $path"); // <--- ADD THIS
+//         const config = RecordConfig(
+//           encoder: AudioEncoder.wav,
+//           sampleRate: 16000,
+//           bitRate: 128000,
+//         );
+
+//         await _recorder.start(config, path: path);
+//         return path;
+//       }
+//     } catch (e) {
+//       print("Error starting record: $e");
+//     }
+//     return null;
+//   }
+
+//   Future<String?> stop() async => await _recorder.stop();
+
+//   void dispose() => _recorder.dispose();
+// }
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-class AudioService {
-  final String backendUrl;
-  // 1. Rename Record to AudioRecorder
+class AudioRecorderService {
   final AudioRecorder _recorder = AudioRecorder();
 
-  AudioService({required this.backendUrl});
+  Future<bool> checkPermission() async => await _recorder.hasPermission();
 
-  /// Start recording
-  Future<bool> startRecording(String filePath) async {
-    // 2. hasPermission() is now an instance method, not static
-    if (await _recorder.hasPermission()) {
-      // 3. Define the configuration separately
-      const config = RecordConfig(
-        encoder: AudioEncoder.wav,
-        bitRate: 128000,
-        sampleRate: 16000, // renamed from samplingRate
-      );
-
-      // 4. Use the config object in the start method
-      await _recorder.start(config, path: filePath);
-      return true;
-    }
-    return false;
-  }
-
-  /// Stop recording and return local file path
-  Future<String?> stopRecording() async {
-    return await _recorder.stop();
-  }
-
-  /// Clean up the recorder instance
-  void dispose() {
-    _recorder.dispose();
-  }
-
-  /// Send recorded audio to backend
-  Future<bool> sendAudio({
-    required String audioPath,
-    required String sourceLang,
-    required String targetLang,
-  }) async {
+  Future<String?> start() async {
     try {
-      var request = http.MultipartRequest('POST', Uri.parse(backendUrl));
+      if (await _recorder.hasPermission()) {
+        // Use getExternalStorageDirectory for easier ADB access if needed, 
+        // or stick to getTemporaryDirectory for privacy/speed.
+        final dir = await getTemporaryDirectory();
+        
+        // Ensure the directory exists (important for some Android versions)
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
+        }
 
-      request.files.add(await http.MultipartFile.fromPath('audio', audioPath));
-      request.fields['source_lang'] = sourceLang;
-      request.fields['target_lang'] = targetLang;
+        final path = '${dir.path}/rec_${DateTime.now().millisecondsSinceEpoch}.wav';
+        
+        print("🎙️ TERMINAL LOG: Starting recording at: $path");
 
-      var response = await request.send();
+        // Whisper and MMS work best with 16kHz Mono. 
+        // This config is perfect for your Python backend.
+        const config = RecordConfig(
+          encoder: AudioEncoder.wav,
+          sampleRate: 16000,
+          numChannels: 1, // Mono is better for Speech-to-Text
+          bitRate: 128000,
+        );
 
-      return response.statusCode == 200;
+        await _recorder.start(config, path: path);
+        return path;
+      }
     } catch (e) {
-      print("Error sending audio: $e");
-      return false;
+      print("❌ Error starting record: $e");
     }
+    return null;
   }
+
+  Future<String?> stop() async {
+    final path = await _recorder.stop();
+    if (path != null) {
+      print("🏁 TERMINAL LOG: Recording saved to: $path");
+      
+      // Optional: Check if file actually exists and has data before returning
+      final file = File(path);
+      if (await file.exists()) {
+        print("📊 File Size: ${await file.length()} bytes");
+      }
+    }
+    return path;
+  }
+
+  void dispose() => _recorder.dispose();
 }

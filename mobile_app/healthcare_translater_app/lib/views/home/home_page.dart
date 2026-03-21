@@ -62,12 +62,18 @@ class _MyHomePageState extends State<MyHomePage> {
               ],
             ),
             SizedBox(height: 40),
-            Text(
-              "MediVoice Translate",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20.0, 0.0, 0.0, 0.0),
+              child: Center(
+                // margin: EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  "Real Time speech Translater For Health Center.",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
             SizedBox(height: 8),
