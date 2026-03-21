@@ -5,7 +5,7 @@ import 'package:healthcare_translater_app/routes/appRoutes.dart';
 void main() {
   runApp(
     DevicePreview(
-      enabled: true, // set false to disable preview
+      enabled: false, // set false to disable preview
       builder: (context) => const MyApp(),
     ),
   );
@@ -27,5 +27,6 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: appRoutes,
     );
+    
   }
 }

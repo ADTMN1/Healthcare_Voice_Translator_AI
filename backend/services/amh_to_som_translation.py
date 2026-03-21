@@ -3,6 +3,7 @@ import librosa
 import scipy.io.wavfile
 import gc  # Garbage Collector
 import os
+import base64
 from transformers import (
     WhisperForConditionalGeneration, 
     WhisperProcessor, 
@@ -13,6 +14,7 @@ from transformers import (
 
 class AmhToSomTranslationService:
     def __init__(self):
+        # Base path on your EliteBook 840 G6
         self.base_path = "/home/inku/Desktop/LanguageTransleter/Healthcare_Voice_Translator_AI/models/amharic_to_somali_models"
         print("Initializing AmhToSomTranslationService...")
         print(f"Models path: {self.base_path}")
@@ -21,7 +23,6 @@ class AmhToSomTranslationService:
         os.makedirs("temp", exist_ok=True)
         
         # --- STEP 1: STT (Whisper) ---
-        # Fixed: consistently use local variable 'whisper_path'
         whisper_path = f"{self.base_path}/whisper_amharic"
         
         print("Loading Whisper Model...")
@@ -29,21 +30,22 @@ class AmhToSomTranslationService:
         model = WhisperForConditionalGeneration.from_pretrained(
             whisper_path, 
             local_files_only=True,
-            torch_dtype=torch.float32  # Native for CPU
+            torch_dtype=torch.float32  # Native for EliteBook CPU
         )
         
+        # Load audio from Samsung M13 (Resampled to 16kHz for Whisper)
         audio, _ = librosa.load(audio_path, sr=16000)
         input_features = processor(audio, sampling_rate=16000, return_tensors="pt").input_features
-        input_features = input_features.to(torch.float32)
         
         print("Transcribing Amharic Audio...")
         with torch.no_grad():
-            # Fixed: Changed 'inputs' to 'input_features'
-            ids = model.generate(input_features, language="am", task="transcribe")
+            # Forced decoder language to Amharic
+            predicted_ids = model.generate(input_features, language="am", task="transcribe")
         
-        transcription = processor.batch_decode(ids, skip_special_tokens=True)[0]
+        transcription = processor.batch_decode(predicted_ids, skip_special_tokens=True)[0]
         print(f"Amharic Transcription: {transcription}")
-        # CLEAR RAM IMMEDIATELY
+
+        # Memory Management: Clear Whisper from RAM
         del model, processor
         gc.collect() 
 
@@ -53,16 +55,22 @@ class AmhToSomTranslationService:
         tokenizer = AutoTokenizer.from_pretrained(nllb_path, local_files_only=True)
         model = AutoModelForSeq2SeqLM.from_pretrained(nllb_path, local_files_only=True)
         
+        # Set source language to Amharic (Ethiopic script)
         tokenizer.src_lang = "amh_Ethi"
         inputs_nllb = tokenizer(transcription, return_tensors="pt")
         
         print("Translating to Somali...")
-        translated_tokens = model.generate(
-            **inputs_nllb, 
-            forced_bos_token_id=tokenizer.convert_tokens_to_ids("som_Latn")
-        )
+        with torch.no_grad():
+            # Corrected forced_bos_token_id for Somali (Somali Latin)
+            translated_tokens = model.generate(
+                **inputs_nllb, 
+                forced_bos_token_id=tokenizer.convert_tokens_to_ids("som_Latn")
+            )
+        
         somali_text = tokenizer.batch_decode(translated_tokens, skip_special_tokens=True)[0]
+        print(f"Somali Translation: {somali_text}")
 
+        # Memory Management: Clear NLLB from RAM
         del model, tokenizer
         gc.collect()
 
@@ -79,13 +87,21 @@ class AmhToSomTranslationService:
             output_waveform = model(**inputs_tts).waveform
         
         output_file = "temp/somali_output.wav"
-        scipy.io.wavfile.write(output_file, rate=model.config.sampling_rate, data=output_waveform.float().numpy().T)
+        # Extract audio data to numpy array
+        audio_data = output_waveform.float().cpu().numpy().T
+        scipy.io.wavfile.write(output_file, rate=model.config.sampling_rate, data=audio_data)
 
+        # Encode audio to Base64 so Flutter can play it directly
+        with open(output_file, "rb") as f:
+            audio_base64 = base64.b64encode(f.read()).decode('utf-8')
+
+        # Memory Management: Clear TTS from RAM
         del model, tokenizer
         gc.collect()
 
         return {
             "amharic": transcription,
             "somali": somali_text,
-            "audio_path": output_file
+            "audio_path": output_file,
+            "audio_bytes": audio_base64 # This goes to Flutter
         }
