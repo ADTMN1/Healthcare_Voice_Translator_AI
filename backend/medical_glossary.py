@@ -8,7 +8,7 @@ import os
 
 class MedicalGlossary:
     def __init__(self):
-        self.glossary_path = '../data/processed/glossary.csv'
+        self.glossary_path = os.getenv('GLOSSARY_PATH', './data/processed/glossary.csv')
         self.glossary = {}
         self.load_glossary()
         
@@ -22,7 +22,7 @@ class MedicalGlossary:
                 term = row['term'].lower()
                 self.glossary[term] = {
                     'amharic': row['amharic'],
-                    'oromo': row['oromo'],
+                    'somali': row.get('somali', row.get('oromo', '')),  # Handle both column names
                     'category': row['category']
                 }
         except FileNotFoundError:
@@ -49,8 +49,8 @@ class MedicalGlossary:
             if word in self.glossary:
                 if target_language == 'am':
                     enhanced_words.append(self.glossary[word]['amharic'])
-                elif target_language == 'om':
-                    enhanced_words.append(self.glossary[word]['oromo'])
+                elif target_language == 'so':
+                    enhanced_words.append(self.glossary[word]['somali'])
                 else:
                     enhanced_words.append(word)
             else:
@@ -73,8 +73,8 @@ class MedicalGlossary:
         if term_lower in self.glossary:
             if language == 'am':
                 return self.glossary[term_lower]['amharic']
-            elif language == 'om':
-                return self.glossary[term_lower]['oromo']
+            elif language == 'so':
+                return self.glossary[term_lower]['somali']
         
         return term  # Return original if not found
     

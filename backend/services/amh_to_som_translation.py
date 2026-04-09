@@ -4,6 +4,9 @@ import scipy.io.wavfile
 import gc  # Garbage Collector
 import os
 import base64
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+from backend.medical_glossary import MedicalGlossary
 from transformers import (
     WhisperForConditionalGeneration, 
     WhisperProcessor, 
@@ -14,10 +17,13 @@ from transformers import (
 
 class AmhToSomTranslationService:
     def __init__(self):
-        # Base path on your EliteBook 840 G6
-        self.base_path = "/home/inku/Desktop/LanguageTransleter/Healthcare_Voice_Translator_AI/models/amharic_to_somali_models"
+        # Base path for models
+        self.base_path = os.getenv('MODEL_PATH', './models/amharic_to_somali_models')
+        # Initialize medical glossary for enhanced translations
+        self.medical_glossary = MedicalGlossary()
         print("Initializing AmhToSomTranslationService...")
         print(f"Models path: {self.base_path}")
+        print("Medical glossary loaded for enhanced translations")
     
     def am_to_so_transilation(self, audio_path):
         os.makedirs("temp", exist_ok=True)
@@ -68,7 +74,18 @@ class AmhToSomTranslationService:
             )
         
         somali_text = tokenizer.batch_decode(translated_tokens, skip_special_tokens=True)[0]
-        print(f"Somali Translation: {somali_text}")
+        print(f"Somali Translation (before enhancement): {somali_text}")
+        
+        # --- STEP 2.5: Medical Glossary Enhancement ---
+        enhanced_somali_text = self.medical_glossary.enhance_medical_terms(somali_text, 'so')
+        if enhanced_somali_text != somali_text:
+            print(f"Somali Translation (enhanced): {enhanced_somali_text}")
+            print("Medical terms were enhanced!")
+        else:
+            print("No medical terms found for enhancement")
+        
+        # Use enhanced text for TTS
+        final_somali_text = enhanced_somali_text
 
         # Memory Management: Clear NLLB from RAM
         del model, tokenizer
@@ -80,7 +97,7 @@ class AmhToSomTranslationService:
         tokenizer = AutoTokenizer.from_pretrained(mms_path, local_files_only=True)
         model = VitsModel.from_pretrained(mms_path, local_files_only=True)
         
-        inputs_tts = tokenizer(somali_text, return_tensors="pt")
+        inputs_tts = tokenizer(final_somali_text, return_tensors="pt")
         
         print("Generating Somali Speech...")
         with torch.no_grad():
@@ -102,6 +119,8 @@ class AmhToSomTranslationService:
         return {
             "amharic": transcription,
             "somali": somali_text,
+            "somali_enhanced": final_somali_text,
+            "medical_enhanced": enhanced_somali_text != somali_text,
             "audio_path": output_file,
             "audio_bytes": audio_base64 # This goes to Flutter
         }

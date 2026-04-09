@@ -1,11 +1,62 @@
-term,amharic,oromo,category
-blood pressure,የደም ግፊት,cadaadis dhiig,vital_signs
-diabetes,የስኳር ህመም,sonkor,condition
+term,amharic,somali,category
+
+# Vital Signs
+blood pressure,የደም ግፊት,cadaadis dhiig,vital_sign
+temperature,ሙቀት,heerkul,vital_sign
+
+# Common Conditions
+diabetes,የስኳር ህመም,sonkorow,condition
+infection,ኢንፌክሽን,caabuq,condition
+inflammation,እብጠት,barar,condition
+
+# Symptoms
 fever,ኮረሳ,qandho,symptom
-headache,ራስ ማቅለል,madax xanuun,symptom
+headache,ራስ ምታት,madax xanuun,symptom
+pain,ህመም,xanuun,symptom
+cough,ሳል,qufac,symptom
+breathing difficulty,መተንፈስ ችግር,neefsashada oo dhib ah,symptom
+nausea,ማቅለሽለሽ,labbo,symptom
+vomiting,ማስታወክ,matag,symptom
+diarrhea,ተቅማጥ,shuban,symptom
+constipation,እብድነት,calool fadhiyo,symptom
+dizziness,ማዞር,wareer,symptom
+fatigue,ድካም,daal,symptom
+
+# Anatomy
+heart,ልብ,wadne,anatomy
+lungs,ሳንባ,sambab,anatomy
+liver,ጉበት,beer,anatomy
+kidney,ኩላሊት,kelyo,anatomy
+stomach,ሆድ,calool,anatomy
+blood,ደም,dhiig,anatomy
+
+# Treatment
 medicine,መድሃኒት,daawo,treatment
+injection,ክትባት,duritaan,treatment
+tablet,ጽላት,kiniin,treatment
+capsule,ካፕሱል,kaabsool,treatment
+surgery,ቀዶ ጥገና,qalliin,treatment
+
+# Medical Staff
 doctor,ሐኪም,dhakhtar,personnel
-nurse,ነሲስ,nurse,personnel
+nurse,ነርስ,kaliso,personnel
+pharmacist,ፋርማሲስት,farmashiiste,personnel
+
+# Places
 hospital,ሆስፒታል,isbitaal,location
-emergency,የአስቸኳይ እርዳታ,caawimood degdeg ah,situation
-allergy,አለርጂ,allergic,reaction
+clinic,ክሊኒክ,klinika,location
+pharmacy,ፋርማሲ,farmashi,location
+
+# Emergency
+emergency,አስቸኳይ ሁኔታ,xaalad degdeg ah,situation
+ambulance,አምቡላንስ,ambalaas,location
+
+# Questions
+how do you feel,እንዴት ይሰማዎታል?,sidee dareemeysaa?,question
+where is the pain,ህመሙ የት ነው?,xanuunku xagee ku yaal?,question
+when did it start,መቼ ጀመረ?,goorma ayuu bilaabmay?,question
+
+# Instructions
+take medicine,መድሃኒት ይውሰዱ,qaado daawada,instruction
+breathe deeply,ጥልቅ መተንፈስ ያድርጉ,si qoto dheer u neefso,instruction
+come tomorrow,ነገ ይመጡ,berri soo noqo,instruction

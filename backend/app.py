@@ -10,7 +10,7 @@ Healthcare Translator Main Application
 
 from fastapi import FastAPI
 from fastapi import FastAPI
-from api import routes
+from backend.api import routes
 app = FastAPI(
     title="Healthcare Translator API",
     version="1.0.0"
