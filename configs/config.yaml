@@ -1,0 +1,111 @@
+# Healthcare Translator Configuration
+
+# Application Settings
+app:
+  name: "Healthcare Translator"
+  version: "1.0.0"
+  debug: true
+  host: "0.0.0.0"
+  port: 5000
+
+# Database Settings
+database:
+  type: "sqlite"
+  path: "data/healthcare_translator.db"
+  
+# Translation Settings
+translation:
+  model_path: "models/translation_model/"
+  supported_languages:
+    - code: "en"
+      name: "English"
+      flag: "🇺🇸"
+    - code: "am"
+      name: "Amharic"
+      flag: "🇪🇹"
+    - code: "om"
+      name: "Afan Oromo"
+      flag: "��"
+  
+  default_source_language: "en"
+  default_target_language: "am"
+  auto_detect_language: true
+
+# Speech Recognition Settings
+speech_recognition:
+  engine: "google"
+  sample_rate: 16000
+  chunk_size: 1024
+  channels: 1
+  format: "wav"
+  
+# Speech Synthesis Settings
+speech_synthesis:
+  engine: "pyttsx3"
+  voice_rate: 200
+  voice_volume: 0.9
+  output_format: "mp3"
+  output_directory: "temp/audio/"
+
+# Medical Glossary Settings
+medical_glossary:
+  glossary_path: "data/processed/glossary.csv"
+  auto_enhance: true
+  medical_categories:
+    - "symptoms"
+    - "conditions"
+    - "treatment"
+    - "medication"
+    - "vital_signs"
+
+# Conversation Settings
+conversation:
+  max_session_duration: 3600  # 1 hour in seconds
+  max_messages_per_session: 100
+  auto_save_interval: 30  # seconds
+  
+# API Settings
+api:
+  rate_limit:
+    requests_per_minute: 100
+    burst_size: 20
+  cors:
+    enabled: true
+    origins: ["*"]
+  authentication:
+    enabled: false
+    api_key_header: "X-API-Key"
+
+# Logging Settings
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/app.log"
+  max_size: "10MB"
+  backup_count: 5
+
+# Security Settings
+security:
+  encrypt_sensitive_data: true
+  session_timeout: 1800  # 30 minutes
+  max_file_size: "10MB"
+  allowed_file_types: ["wav", "mp3", "flac"]
+
+# Performance Settings
+performance:
+  cache_translations: true
+  cache_duration: 3600  # 1 hour
+  max_concurrent_sessions: 50
+  response_timeout: 30  # seconds
+
+# Development Settings
+development:
+  mock_external_apis: true
+  enable_test_endpoints: true
+  auto_reload: true
+  
+# Production Settings
+production:
+  mock_external_apis: false
+  enable_test_endpoints: false
+  auto_reload: false

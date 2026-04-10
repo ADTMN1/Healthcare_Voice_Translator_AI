@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Translator Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Healthcare Translator Dashboard</h1>
+        <nav>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#translations">Translations</a></li>
+                <li><a href="#conversations">Conversations</a></li>
+                <li><a href="#analytics">Analytics</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="overview">
+            <h2>System Overview</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Translations</h3>
+                    <span class="stat-number" id="total-translations">0</span>
+                </div>
+                <div class="stat-card">
+                    <h3>Active Sessions</h3>
+                    <span class="stat-number" id="active-sessions">0</span>
+                </div>
+                <div class="stat-card">
+                    <h3>System Status</h3>
+                    <span class="stat-number" id="system-status">Healthy</span>
+                </div>
+                <div class="stat-card">
+                    <h3>Response Time</h3>
+                    <span class="stat-number" id="response-time">0ms</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="translations">
+            <h2>Recent Translations</h2>
+            <div class="table-container">
+                <table id="translations-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Source Language</th>
+                            <th>Target Language</th>
+                            <th>Original Text</th>
+                            <th>Translated Text</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="translations-body">
+                        <!-- Translation records will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="conversations">
+            <h2>Active Conversations</h2>
+            <div class="conversation-grid" id="conversation-grid">
+                <!-- Active conversations will be displayed here -->
+            </div>
+        </section>
+
+        <section id="analytics">
+            <h2>Usage Analytics</h2>
+            <div class="chart-container">
+                <canvas id="usage-chart"></canvas>
+            </div>
+            <div class="language-stats">
+                <h3>Language Usage</h3>
+                <div id="language-usage">
+                    <!-- Language usage statistics will be displayed here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Healthcare Translator. All rights reserved.</p>
+    </footer>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>

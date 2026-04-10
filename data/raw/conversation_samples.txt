@@ -1,0 +1,16 @@
+Sample Medical Conversations
+
+English-Amharic:
+Doctor: How are you feeling today?
+Patient: ደህና ነኝ፣ ግን ራሴ ይዛል
+
+English-Afan Oromo:
+Doctor: What brings you to the hospital today?
+Patient: Afaan dhiigaadhaa dhukkuba argadhe
+
+Common medical phrases:
+- "Take this medicine twice a day"
+- "You need to rest"
+- "Come back in one week"
+- "Do you have any allergies?"
+- "When did the pain start?"
