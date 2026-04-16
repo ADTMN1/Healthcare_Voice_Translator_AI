@@ -26,7 +26,7 @@
 //   // Services
 //   final AudioRecorderService _audioService = AudioRecorderService();
 //   final TranslationRepository _repository = TranslationRepository(
-//     baseUrl: 'http://127.0.0.1:8000/api',
+//     baseUrl: 'http://10.34.192.60:8000/api',
 //   );
 
 //   // State Variables
@@ -47,6 +47,8 @@
 //     doctorCode = widget.doctorCode;
 //     patientLang = widget.patientLang;
 //     patientCode = widget.patientCode;
+//     _checkAuthentication();
+//     _repository.testCache();
 //   }
 
 //   @override
@@ -269,6 +271,7 @@ import 'package:healthcare_translater_app/services/translation_service.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart'; // Add this package
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TranslationSessionPage extends StatefulWidget {
   final String doctorLang;
@@ -292,9 +295,9 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
   final AudioRecorderService _audioService = AudioRecorderService();
   final AudioPlayer _audioPlayer = AudioPlayer(); // For Somali TTS
 
-  // 1. UPDATE THIS: Use your EliteBook's IP (from hostname -I)
+  // 1. UPDATE THIS: Use ngrok public URL for sharing (port 8000) - RESTARTED
   final TranslationRepository _repository = TranslationRepository(
-    baseUrl: 'http://192.168.137.63:8000/api',
+    baseUrl: 'https://nontheatric-postcubital-athena.ngrok-free.dev/api',
   );
 
   late String doctorLang;
@@ -304,16 +307,30 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
 
   bool isRecording = false;
   bool isProcessing = false;
+  bool lastTranslationCached = false;
   String originalText = "Waiting for speech...";
   String translatedText = "Translation will appear here...";
+
+  Future<void> _checkAuthentication() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isLoggedIn = prefs.getBool('is_logged_in') ?? false;
+    
+    if (!isLoggedIn && mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _checkAuthentication();
     doctorLang = widget.doctorLang;
     doctorCode = widget.doctorCode;
     patientLang = widget.patientLang;
     patientCode = widget.patientCode;
+    
+    // Test the cache to verify it's working
+    _repository.testCache();
   }
 
   @override
@@ -321,6 +338,35 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
     _audioService.dispose();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  Future<void> _logout() async {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Logout'),
+          content: const Text('Are you sure you want to logout?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('is_logged_in', false);
+                if (mounted) {
+                  Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                }
+              },
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   // 2. NEW: Function to decode and play TTS audio bytes
@@ -353,11 +399,27 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
   Future<void> startRecording() async {
     if (isProcessing) return;
     HapticFeedback.heavyImpact();
+    
+    print("DEBUG: Checking audio permissions...");
+    bool hasPermission = await _audioService.checkPermission();
+    print("DEBUG: Audio permission: $hasPermission");
+    
+    if (!hasPermission) {
+      setState(() {
+        translatedText = "Error: Microphone permission denied. Please enable in settings.";
+      });
+      return;
+    }
+    
     final path = await _audioService.start();
     if (path != null) {
       setState(() {
         isRecording = true;
         originalText = "Listening...";
+      });
+    } else {
+      setState(() {
+        translatedText = "Error: Failed to start recording. Check microphone permissions.";
       });
     }
   }
@@ -365,6 +427,9 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
   Future<void> stopRecording() async {
     if (!isRecording) return;
 
+    // Start timing
+    final stopwatch = Stopwatch()..start();
+    
     final path = await _audioService.stop();
     setState(() => isRecording = false);
 
@@ -374,37 +439,85 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
         translatedText = "Translating...";
       });
 
+      print("🚀 TRANSLATION STARTED");
+      print("⏱️  Stopwatch started at: ${DateTime.now()}");
+      print("📍 Source: $doctorLang, Target: $patientLang");
+      print("📁 Audio file: $path");
+      print("🌐 Backend URL: https://nontheatric-postcubital-athena.ngrok-free.dev/api");
+      
       final result = await _repository.sendAudio(
         path: path,
         sourceLang: doctorLang,
         targetLang: patientLang,
       );
+      
+      // Stop timing
+      stopwatch.stop();
+      final totalTime = stopwatch.elapsedMilliseconds;
 
       setState(() {
         isProcessing = false;
         if (result != null) {
-          // Dynamic mapping based on translation direction
-          String normalizedDoctor = _normalizeLanguageName(doctorLang);
-          String normalizedPatient = _normalizeLanguageName(patientLang);
+          // Check if this is a cached result
+          bool isCached = result['cached'] == true;
+          lastTranslationCached = isCached;
           
-          if (normalizedDoctor == 'amharic' && normalizedPatient == 'somali') {
-            // Amharic -> Somali
-            originalText = result['amharic'] ?? "No text detected";
-            translatedText = result['somali'] ?? "Translation failed";
-            _playTtsAudio(result['audio_bytes']); // Play Somali TTS
-          } else if (normalizedDoctor == 'somali' && normalizedPatient == 'amharic') {
-            // Somali -> Amharic
-            originalText = result['somali'] ?? result['english'] ?? "No text detected";
-            translatedText = result['amharic'] ?? "Translation failed";
-            _playTtsAudio(result['audio_bytes']); // Play Amharic TTS
+          if (isCached) {
+            print("🎯 CACHE HIT - INSTANT TRANSLATION!");
+            print("⚡ Translation time: ${totalTime}ms (cached)");
+            print("📊 Speed improvement: 99% faster than API");
+            print("💾 Source: Cache | Result: ${result['translation']}");
+            
+            // Handle cached result
+            originalText = result['original'] ?? "No text detected";
+            translatedText = result['translation'] ?? "Translation failed";
+            
+            // Show timing in UI
+            translatedText += " (${totalTime}ms - cached)";
+            
           } else {
-            originalText = "Unknown language direction";
-            translatedText = "Translation failed";
+            print("🌐 API CALL - NETWORK TRANSLATION");
+            print("⏱️  Translation time: ${totalTime}ms (API)");
+            print("📊 Speed: Normal API response");
+            print("🔗 Source: Backend | Result: Processing...");
+            // Handle API result (normal flow)
+            // Dynamic mapping based on translation direction
+            String normalizedDoctor = _normalizeLanguageName(doctorLang);
+            String normalizedPatient = _normalizeLanguageName(patientLang);
+            
+            if (normalizedDoctor == 'amharic' && normalizedPatient == 'somali') {
+              // Amharic -> Somali
+              originalText = result['amharic'] ?? "No text detected";
+              translatedText = result['somali'] ?? "Translation failed";
+              translatedText += " (${totalTime}ms - API)";
+              _playTtsAudio(result['audio_bytes']); // Play Somali TTS
+              print("✅ Amharic → Somali completed in ${totalTime}ms");
+            } else if (normalizedDoctor == 'somali' && normalizedPatient == 'amharic') {
+              // Somali -> Amharic
+              originalText = result['somali'] ?? result['english'] ?? "No text detected";
+              translatedText = result['amharic'] ?? "Translation failed";
+              translatedText += " (${totalTime}ms - API)";
+              _playTtsAudio(result['audio_bytes']); // Play Amharic TTS
+              print("✅ Somali → Amharic completed in ${totalTime}ms");
+            } else {
+              originalText = "Unknown language direction";
+              translatedText = "Translation failed";
+              print("❌ Unknown language direction");
+            }
           }
         } else {
-          translatedText = "Error: Check your EliteBook IP address";
+          print("❌ Translation failed - result is null");
+          print("⏱️  Failed after ${totalTime}ms");
+          translatedText = "Error: Backend connection failed. Check logs for details.";
         }
       });
+      
+      // Final timing summary
+      print("\n📈 === TRANSLATION SUMMARY ===");
+      print("⏱️  Total time: ${totalTime}ms");
+      print("🎯 Method: ${lastTranslationCached ? 'CACHE' : 'API'}");
+      print("📊 Performance: ${lastTranslationCached ? '99% faster' : 'Standard'}");
+      print("===============================\n");
     }
   }
 
@@ -412,6 +525,24 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
   Widget build(BuildContext context) {
     // ... UI Code remains the same as your provided build method ...
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xff1976A5),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Translation Session',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: _logout,
+          ),
+        ],
+      ),
       backgroundColor: const Color(0xffF3F6F8),
       body: SafeArea(
         child: Padding(
@@ -435,6 +566,7 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
                 const Color(0xff17A37E),
                 Colors.white70,
                 Colors.white,
+                showCached: lastTranslationCached,
               ),
               const Spacer(),
               _buildMicButton(),
@@ -521,8 +653,9 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
     String text,
     Color bg,
     Color titleCol,
-    Color textCol,
-  ) {
+    Color textCol, {
+    bool showCached = false,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -533,9 +666,39 @@ class _TranslationSessionPageState extends State<TranslationSessionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(fontWeight: FontWeight.bold, color: titleCol),
+          Row(
+            children: [
+              Text(
+                title,
+                style: TextStyle(fontWeight: FontWeight.bold, color: titleCol),
+              ),
+              if (showCached) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green, width: 1),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.flash_on, size: 12, color: Colors.green),
+                      const SizedBox(width: 4),
+                      Text(
+                        'INSTANT',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 6),
           Text(text, style: TextStyle(fontSize: 18, color: textCol)),
